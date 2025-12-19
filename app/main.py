@@ -35,19 +35,19 @@ app.add_middleware(
 )
 
 # =============================
-# STATIC FILES (CHỈ 1 FOLDER)
+# STATIC FILES (UPLOADS)
 # =============================
 
-# app/main.py -> parent = app/
+# app/main.py -> parent directory = app/
 APP_DIR = Path(__file__).resolve().parent
 
 # app/data/uploads
 UPLOAD_DIR = APP_DIR / "data" / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
-# Serve ALL files (original + thumbnail)
+# 🔥 SERVE UPLOADS WITH VERSIONING (/v1/uploads)
 app.mount(
-    "/uploads",
+    "/v1/uploads",
     StaticFiles(directory=str(UPLOAD_DIR)),
     name="uploads",
 )
@@ -55,19 +55,20 @@ app.mount(
 # =============================
 # Routers
 # =============================
-app.include_router(auth.router, prefix="/v1")
-app.include_router(files.router, prefix="/v1")
-app.include_router(folders.router, prefix="/v1")
-app.include_router(friends.router, prefix="/v1")
-app.include_router(storage.router, prefix="/v1")
+app.include_router(auth.router, prefix="/v1", tags=["Auth"])
+app.include_router(files.router, prefix="/v1", tags=["Files"])
+app.include_router(folders.router, prefix="/v1", tags=["Folders"])
+app.include_router(friends.router, prefix="/v1", tags=["Friends"])
+app.include_router(storage.router, prefix="/v1", tags=["Storage"])
 
+# Users (friends-related)
 from app.routers.friends import router as friends_router
 app.include_router(friends_router, prefix="/v1/users", tags=["Users"])
 
 # =============================
 # Health & Root
 # =============================
-@app.get("/")
+@app.get("/", tags=["Root"])
 async def root():
     return {
         "message": "CloudBox API",
@@ -77,13 +78,12 @@ async def root():
     }
 
 
-@app.get("/health")
+@app.get("/health", tags=["Health"])
 async def health_check():
     return {"status": "healthy"}
 
-
 # =============================
-# Run
+# Run (Local development)
 # =============================
 if __name__ == "__main__":
     import uvicorn
